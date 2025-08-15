@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"math"
 	"math/rand"
 	"time"
 
@@ -29,8 +28,8 @@ func init() {
 
 func generateOBUIDS(n int) []int {
 	ids := make([]int, n)
-	for i := 0; i < n; i++ {
-		ids[i] = rand.Intn(math.MaxInt)
+	for i := range n {
+		ids[i] = rand.Intn(999999)
 	}
 	return ids
 }
@@ -42,7 +41,7 @@ func main() {
 		log.Fatal(err)
 	}
 	for {
-		for i := 0; i < len(obuIDS); i++ {
+		for i := range obuIDS {
 			lat, long := genLatLong()
 			data := types.OBUData{
 				OBUID: obuIDS[i],

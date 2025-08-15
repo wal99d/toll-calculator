@@ -1,7 +1,20 @@
 package types
 
-type OBUData struct {
+type Invoice struct {
+	OBUID         int     `json:"obuID"`
+	TotalDistance float64 `json:"totalDistnace"`
+	TotalAmount   float64 `json:"totalAmount"`
+}
+
+type Distance struct {
+	Value float64 `json:"value"`
 	OBUID int     `json:"obuID"`
-	Lat   float64 `json:"lat"`
-	Long  float64 `json:"long"`
+	Unix  int64   `json:"unix"`
+}
+
+type OBUData struct {
+	OBUID     int     `json:"obuID"`
+	Lat       float64 `json:"lat"`
+	Long      float64 `json:"long"`
+	RequestID int     `json:"requestID"`
 }

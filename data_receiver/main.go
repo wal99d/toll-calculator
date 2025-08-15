@@ -3,6 +3,8 @@ package main
 import (
 	"fmt"
 	"log"
+	"math"
+	"math/rand"
 	"net/http"
 
 	"github.com/gorilla/websocket"
@@ -10,14 +12,27 @@ import (
 )
 
 type DataReceiver struct {
-	msgChan chan types.OBUData
-	conn    *websocket.Conn
+	msgChan  chan types.OBUData
+	conn     *websocket.Conn
+	producer DataProducer
 }
 
-func NewDataReceiver() *DataReceiver {
-	return &DataReceiver{
-		msgChan: make(chan types.OBUData, 128),
+func NewDataReceiver() (*DataReceiver, error) {
+	var (
+		p          DataProducer
+		err        error
+		kafkaTopic = "obudata"
+	)
+
+	p, err = NewKafkaProducer(kafkaTopic)
+	if err != nil {
+		return nil, err
 	}
+	p = NewLoggingMiddleware(p)
+	return &DataReceiver{
+		msgChan:  make(chan types.OBUData, 128),
+		producer: p,
+	}, nil
 }
 
 func (dr *DataReceiver) handleWS(w http.ResponseWriter, r *http.Request) {
@@ -44,13 +59,25 @@ func (dr *DataReceiver) wsReceiverLoop() {
 			log.Println("read error:", err)
 			continue
 		}
-		fmt.Printf("received OBU data from [%d] :: <lat %.2f, log %.2f> \n", data.OBUID, data.Lat, data.Long)
-		dr.msgChan <- data
+		data.RequestID = rand.Intn(math.MaxInt)
+		if err := dr.produceData(data); err != nil {
+			fmt.Println("kafka produce error: ", err)
+		}
 	}
 
 }
+
+func (dr *DataReceiver) produceData(data types.OBUData) error {
+	return dr.producer.ProduceData(data)
+}
+
 func main() {
-	recv := NewDataReceiver()
+
+	// Delivery report handler for produced messages
+	recv, err := NewDataReceiver()
+	if err != nil {
+		log.Fatal(err)
+	}
 	http.HandleFunc("/ws", recv.handleWS)
 	http.ListenAndServe(":30000", nil)
 }
